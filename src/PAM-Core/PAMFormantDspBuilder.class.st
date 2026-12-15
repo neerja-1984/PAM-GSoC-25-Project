@@ -44,7 +44,7 @@ PAMFormantDspBuilder >> faustSource [
 	- aspiration noise is added before the cascade, so the formants shape it
 	- F1-F3 follow the parameters, F4 and F5 are fixed (Klatt 1980); bandwidths are fixed
 	- frication noise runs in parallel through a band-pass at F2 (fricatives, bursts)
-	Output level calibrated by simulation (vowel RMS ~0.2); a soft limiter guards the peaks."
+	Output level calibrated by simulation (vowel RMS ~0.2); a soft limiter guards the peaks. Resonator Q is capped at 6 and the voiced path is attenuated when F1 is high (stop bursts, fricatives): without it a /d/ release rang 7x louder than a vowel."
 
 	^ 'import("stdfaust.lib");
 smPitch(x) = x : si.smooth(ba.tau2pole(0.02));
@@ -65,10 +65,10 @@ closeQ = 0.12;
 pulse(p) = ba.if(p < openQ, 0.5 * (1 - cos(ma.PI * p / openQ)), ba.if(p < openQ + closeQ, cos(0.5 * ma.PI * (p - openQ) / closeQ), 0));
 diff(x) = x - x@1;
 glottal = diff(pulse(phase)) * (closeQ * ma.SR / pitch) * (2 / ma.PI);
-res(f, bw) = fi.resonlp(f, max(0.7, f / bw), 1);
+res(f, bw) = fi.resonlp(f, min(6, max(0.7, f / bw)), 1);
 cascade = res(f1, 80) : res(f2, 110) : res(f3, 170) : res(3300, 250) : res(3750, 300);
 excitation = glottal * voiced + no.noise * aspAmt * 0.5 + no.noise * voiced * 0.01;
-voice = excitation : cascade : *(0.3 * sqrt(500 / max(200, f1)));
+voice = excitation : cascade : *(0.35 * sqrt(500 / max(200, f1)) * min(1, 1000 / f1));
 frication = no.noise * noiseAmt * 1.5 : fi.resonbp(f2, 1.1, 1) : fi.highpass(1, 300);
 process = (voice + frication) * amp : ma.tanh <: _, _;'
 ]
