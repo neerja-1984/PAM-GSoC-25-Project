@@ -47,13 +47,16 @@ PAMFrameScheduleTest >> testFrameCountIsDurationOverStep [
 { #category : 'tests' }
 PAMFrameScheduleTest >> testHoldThenInterpolateTowardsNext [
 
-	| f1s |
-	f1s := (PAMFrameSchedule keyframes: {
-			        (self frameAt: 0 duration: 0.1).
-			        (self frameAt: 100 duration: 0.1) }) frames collect: [ :each | each target f1 ].
+	| frames f1s |
+	frames := (PAMFrameSchedule keyframes: {
+			           (self frameAt: 0 duration: 0.1).
+			           (self frameAt: 100 duration: 0.1) }) frames.
+	f1s := frames collect: [ :each | each target f1 ].
 	self assert: (f1s first: 7) asArray equals: #( 0 0 0 0 0 0 0 ).
 	self assert: (f1s copyFrom: 8 to: 10) asArray equals: #( 25 50 75 ).
-	self assert: (f1s copyFrom: 11 to: 20) asSet asArray equals: #( 100 )
+	self assert: (f1s copyFrom: 11 to: 20) asSet asArray equals: #( 100 ).
+	"the last keyframe fades out in amplitude instead of being cut"
+	self assert: frames last target amp < frames first target amp
 ]
 
 { #category : 'tests' }

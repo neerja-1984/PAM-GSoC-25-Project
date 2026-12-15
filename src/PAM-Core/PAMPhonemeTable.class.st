@@ -84,8 +84,8 @@ PAMPhonemeTable >> fricative: ipa formants: formants amp: anAmp voiced: aVoiced 
 			   target: (self target: formants amp: anAmp)
 			   voiced: aVoiced
 			   noise: (aVoiced > 0
-					    ifTrue: [ 0.7 ]
-					    ifFalse: [ 1 ]))
+					    ifTrue: [ 0.6 ]
+					    ifFalse: [ 0.8 ]))
 ]
 
 { #category : 'loading' }

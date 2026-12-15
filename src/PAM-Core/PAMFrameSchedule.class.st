@@ -68,17 +68,22 @@ PAMFrameSchedule >> frames [
 
 { #category : 'scheduling' }
 PAMFrameSchedule >> framesFor: aKeyframe next: nextKeyframe [
+	"The last keyframe fades to silence (formants held) over its final transition instead of being cut."
 
-	| count tail |
+	| count tail target |
 	count := (aKeyframe duration / step) rounded max: 1.
-	tail := nextKeyframe isNil
-		        ifTrue: [ 0 ]
-		        ifFalse: [ ((transition / step) rounded max: 1) min: count // 2 ].
+	tail := ((transition / step) rounded max: 1) min: count // 2.
+	target := nextKeyframe ifNil: [
+			          PAMFrame
+				          duration: step
+				          target: (aKeyframe target withAmp: 0)
+				          voiced: 0
+				          noise: 0 ].
 	^ (1 to: count) collect: [ :j |
 			  | k |
 			  k := j - (count - tail).
 			  k > 0
-				  ifTrue: [ (aKeyframe blendTo: nextKeyframe at: k / (tail + 1)) withDuration: step ]
+				  ifTrue: [ (aKeyframe blendTo: target at: k / (tail + 1)) withDuration: step ]
 				  ifFalse: [ aKeyframe withDuration: step ] ]
 ]
 

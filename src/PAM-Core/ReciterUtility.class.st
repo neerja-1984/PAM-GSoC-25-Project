@@ -104,89 +104,75 @@ ReciterUtility class >> log: message [
 
 { #category : 'execution' }
 ReciterUtility class >> matchSpecialCharacter: char in: text at: position direction: dir [
-    "Handle special pattern characters"
-    | nextPos currentChar prevChar |
-    
-    nextPos := position + dir.
+	"Handle special pattern characters"
+
+	| nextPos currentChar prevChar |
+	nextPos := position + dir.
 
 	"if ruleChar is a space .. is the textChar a non alphabetic"
-    char = $  ifTrue: [  
-        ^ (((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 128) not)
-            ifTrue: [ nextPos ]
-            ifFalse: [ nil ]  
-    ].
+	char = $  ifTrue: [
+			^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 128) not
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ nil ] ].
 
 
 	"if ruleChar is a # .. is the textChar a VowelOrY"
-    char = $# ifTrue: [
-        ^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 64)
-            ifTrue: [ nextPos ]
-            ifFalse: [ nil ] 
-    ].
+	char = $# ifTrue: [
+			^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 64)
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ nil ] ].
 
 	"placeholder rule"
-    char = $. ifTrue: [ 
-        ^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 8)
-            ifTrue: [ nextPos ]
-            ifFalse: [ nil ] 
-    ].
+	char = $. ifTrue: [
+			^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 8)
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ nil ] ].
 
-	"if ruleChar is a & .. is the textChar a fricative. If there is H .. check if it includes HC / HS"
+	"if ruleChar is a & .. is the textChar a fricative. An H also matches when it follows C or S (CH / SH)"
 	char = $& ifTrue: [
- 	 	^ (((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 16)
-  		  	or: [
-    	  		position > 1 and: 
-			[
-     		   	prevChar := text at: position - 1 ifAbsent: [ $  ].
-      		  #('HC' 'HS') includes: (prevChar asString , (text at: position) asString)
-    	   ]
-   	 	])
-  	  ifTrue: [ nextPos ]
- 	   ifFalse: [ nil ]
-	].
+			^ (((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 16) or: [
+					   currentChar := text at: position ifAbsent: [ $  ].
+					   currentChar = $H and: [
+							   prevChar := text at: position - 1 ifAbsent: [ $  ].
+							   prevChar = $C or: [ prevChar = $S ] ] ])
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ nil ] ].
 
 	"if ruleChar is a @ .. is the textChar a Voiced but not having H"
-    char = $@ ifTrue: [  
-        currentChar := text at: position ifAbsent: [ $  ].
-        ^ (((Flags flagsFor: currentChar) anyMask: 4)
-            and: [ currentChar ~= $H ])
-            ifTrue: [ nextPos ]
-            ifFalse: [ nil ]
-    ].
+	char = $@ ifTrue: [
+			currentChar := text at: position ifAbsent: [ $  ].
+			^ (((Flags flagsFor: currentChar) anyMask: 4) and: [ currentChar ~= $H ])
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ nil ] ].
 
 	"if ruleChar is a ^ .. is the textChar a consonant"
-    char = $^ ifTrue: [ 
-        ^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 32)
-            ifTrue: [ nextPos ]
-            ifFalse: [ nil ] 
-    ].
+	char = $^ ifTrue: [
+			^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 32)
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ nil ] ].
 
 	"if ruleChar is a + .. is the textChar a voiced"
-    char = $+ ifTrue: [  "Voiced"
-        ^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 4)
-            ifTrue: [ nextPos ]
-            ifFalse: [ nil ]  "FLAG_VOICED"
-    ].
+	char = $+ ifTrue: [ "Voiced"
+			^ ((Flags flagsFor: (text at: position ifAbsent: [ $  ])) anyMask: 4)
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ "FLAG_VOICED" nil ] ].
 
 	"if ruleChar is a : .. is the textChar a Vowel excluding Y"
-    char = $: ifTrue: [ 
-        currentChar := text at: position ifAbsent: [ $  ].
-        ^ (((Flags flagsFor: currentChar) anyMask: 64) and: [ currentChar ~= $Y ])
-            ifTrue: [ nextPos ]
-            ifFalse: [ nil ] 
-    ].
+	char = $: ifTrue: [
+			currentChar := text at: position ifAbsent: [ $  ].
+			^ (((Flags flagsFor: currentChar) anyMask: 64) and: [ currentChar ~= $Y ])
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ nil ] ].
 
 	"if ruleChar is a ' .. is the textChar '"
-    char = $' ifTrue: [
-        ^ ((text at: position ifAbsent: [ $  ]) = $')
-            ifTrue: [ nextPos ]
-            ifFalse: [ nil ]
-    ].
+	char = $' ifTrue: [
+			^ (text at: position ifAbsent: [ $  ]) = $'
+				  ifTrue: [ nextPos ]
+				  ifFalse: [ nil ] ].
 
 	"Of either rule matches in rule and text -- return next/previous position"
 	"else return nill"
-    ^ nextPos
-
+	^ nextPos
 ]
 
 { #category : 'execution' }

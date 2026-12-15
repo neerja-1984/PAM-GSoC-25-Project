@@ -34,8 +34,8 @@ PAMPhonemeTest >> testDiphthongGlidesBetweenTwoTargets [
 { #category : 'tests' }
 PAMPhonemeTest >> testFricativeIsNoise [
 
-	self assert: (self table at: 's') frames first noise equals: 1.
-	self assert: (self table at: 's') frames first voiced equals: 0
+	self assert: (self table at: 's') frames second noise equals: 0.8.
+	self assert: (self table at: 's') frames second voiced equals: 0
 ]
 
 { #category : 'tests' }
@@ -52,9 +52,10 @@ PAMPhonemeTest >> testStopHasClosureBurstRelease [
 
 	| frames |
 	frames := (self table at: 't') frames.
-	self assert: frames size equals: 3.
+	self assert: frames size equals: 4.
 	self assert: frames first target amp equals: 0.
-	self assert: frames second noise > 0.5
+	self assert: frames second noise > 0.5.
+	self assert: frames last target amp < frames third target amp
 ]
 
 { #category : 'tests' }

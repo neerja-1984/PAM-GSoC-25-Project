@@ -17,9 +17,7 @@ Class {
 { #category : 'frames' }
 PAMStop >> bodyFrames [
 
-	^ {
-		  self burstFrame.
-		  self releaseFrame }
+	^ { self burstFrame } , self releaseFrames
 ]
 
 { #category : 'accessing' }
@@ -30,12 +28,13 @@ PAMStop >> burst [
 
 { #category : 'frames' }
 PAMStop >> burstFrame [
+	"Softened: lower noise and amplitude so the stop does not pop."
 
-	^ PAMFrame
-		  duration: burst
-		  target: target
-		  voiced: voiced * 0.5
-		  noise: 0.9
+	^ (PAMFrame
+		   duration: burst
+		   target: target
+		   voiced: voiced * 0.5
+		   noise: 0.6) withAmpFactor: 0.7
 ]
 
 { #category : 'accessing' }
@@ -66,14 +65,24 @@ PAMStop >> closureFrames [
 		   noise: 0) }
 ]
 
-{ #category : 'frames' }
-PAMStop >> releaseFrame [
+{ #category : 'as yet unclassified' }
+PAMStop >> releaseFrames [
+	"A decaying release (two steps) instead of a flat one, so word-final stops die away gently."
 
-	^ PAMFrame
-		  duration: duration
-		  target: target
-		  voiced: voiced
-		  noise: (voiced > 0
-				   ifTrue: [ 0.05 ]
-				   ifFalse: [ 0.35 ])
+	| base half |
+	base := voiced > 0
+		        ifTrue: [ 0.05 ]
+		        ifFalse: [ 0.25 ].
+	half := duration / 2.
+	^ {
+		  ((PAMFrame
+			    duration: half
+			    target: target
+			    voiced: voiced
+			    noise: base) withAmpFactor: 0.7).
+		  ((PAMFrame
+			    duration: half
+			    target: target
+			    voiced: voiced
+			    noise: base / 2) withAmpFactor: 0.35) }
 ]

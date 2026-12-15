@@ -10,13 +10,21 @@ Class {
 	#tag : 'Formant'
 }
 
-{ #category : 'frames' }
-PAMAffricate >> releaseFrame [
-	"The release of an affricate is a full fricative."
+{ #category : 'as yet unclassified' }
+PAMAffricate >> releaseFrames [
+	"The release of an affricate is a fricative, with a gentle decay."
 
-	^ PAMFrame
-		  duration: duration
-		  target: target
-		  voiced: voiced
-		  noise: 0.8
+	| half |
+	half := duration / 2.
+	^ {
+		  ((PAMFrame
+			    duration: half
+			    target: target
+			    voiced: voiced
+			    noise: 0.7) withAmpFactor: 0.8).
+		  ((PAMFrame
+			    duration: half
+			    target: target
+			    voiced: voiced
+			    noise: 0.55) withAmpFactor: 0.4) }
 ]
