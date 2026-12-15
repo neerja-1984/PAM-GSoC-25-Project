@@ -30,7 +30,8 @@ Class {
 	#name : 'PAMDsp',
 	#superclass : 'Object',
 	#instVars : [
-		'dsp'
+		'dsp',
+		'formantDsp'
 	],
 	#category : 'PAM-Core-Instrument',
 	#package : 'PAM-Core',
@@ -39,12 +40,15 @@ Class {
 
 { #category : 'cleanup' }
 PAMDsp >> cleanUp [
-    dsp ifNotNil: [
-        dsp stop.
-        dsp destroy.
-        dsp := nil.
-		PAMDspUtility log: 'DSP destroyed succesfully !'
-    ].
+
+	dsp ifNotNil: [
+			dsp stop.
+			dsp destroy.
+			dsp := nil.
+			PAMDspUtility log: 'DSP destroyed succesfully !' ].
+	formantDsp ifNotNil: [
+			formantDsp cleanUp.
+			formantDsp := nil ]
 ]
 
 { #category : 'instance variables' }
@@ -96,38 +100,11 @@ PAMDsp >> sayNumbers: aCollection [
 
 { #category : 'execution' }
 PAMDsp >> sayText: text [
-    | sortedIPAarray ipaText idx |
+	"Speaks the text with the formant voice: no sample files needed. See sayTextWithSamples: for the recorded-sample voice."
 
-    "Plays the audio of the string we provide"
-    self cleanUp.
-    self dsp: (PAMDspUtility phonemes). "Get a fresh DSP from utility"
-    sortedIPAarray := PAMDspUtility ipaOrder.
-
-    "Convert to IPA characters"
-    ipaText := Reciter textToIPAPhonemes: text.
-
-    [
-        PAMDspUtility log: '--------------- Starting phoneme playback for "', text, '" -----------------'.
-
-        ipaText do: [:token |
-            idx := sortedIPAarray indexOf: token ifAbsent: [ 0 ].
-				"PAMDspUtility log: 'Array Index for ', token printString, ' -->  ', idx printString."
-
-            idx > 0 ifTrue: [
-                dsp setValue: idx-1 parameter: 'PhonemeIndex'.
-                PAMDspUtility log: ('Playing phoneme ' , token , ' at index ' , idx printString).
-                dsp trig: 'PhonemeGate' for: 0.05.
-                (Delay forSeconds: 1) wait.
-            ] ifFalse: [
-                PAMDspUtility log: ('Skipping unknown phoneme token: "' , token , '"').
-            ].
-        ].
-
-        PAMDspUtility log: '--------------- EOD playback for "', text, '" -----------------'.
-        self cleanUp.
-    ] fork.
-
-
+	self cleanUp.
+	formantDsp := PAMFormantDsp new.
+	formantDsp sayText: text
 ]
 
 { #category : 'execution' }
@@ -182,4 +159,34 @@ PAMDsp >> sayTextWithProsody: text asChild: isChild [
         PAMDspUtility log: '--------------- EOD playback for "', text, '" -----------------'.
         self cleanUp.
     ] fork.
+]
+
+{ #category : 'execution' }
+PAMDsp >> sayTextWithSamples: text [
+
+	| sortedIPAarray ipaText idx |
+	"Plays the audio of the string we provide, using the recorded phoneme samples (needs ~/Documents/phoneme)"
+	self cleanUp.
+	self dsp: PAMDspUtility phonemes. "Get a fresh DSP from utility"
+	sortedIPAarray := PAMDspUtility ipaOrder.
+
+	"Convert to IPA characters"
+	ipaText := Reciter textToIPAPhonemes: text.
+
+	[
+		PAMDspUtility log: '--------------- Starting phoneme playback for "' , text , '" -----------------'.
+
+		ipaText do: [ :token |
+				idx := sortedIPAarray indexOf: token ifAbsent: [ 0 ].
+
+				idx > 0
+					ifTrue: [
+							dsp setValue: idx - 1 parameter: 'PhonemeIndex'.
+							PAMDspUtility log: 'Playing phoneme ' , token , ' at index ' , idx printString.
+							dsp trig: 'PhonemeGate' for: 0.05.
+							(Delay forSeconds: 1) wait ]
+					ifFalse: [ PAMDspUtility log: 'Skipping unknown phoneme token: "' , token , '"' ] ].
+
+		PAMDspUtility log: '--------------- EOD playback for "' , text , '" -----------------'.
+		self cleanUp ] fork
 ]

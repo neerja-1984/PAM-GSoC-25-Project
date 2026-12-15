@@ -1,0 +1,127 @@
+"
+## Overview
+`PAMFrameSchedule` turns phoneme keyframes (`PAMFrame`) into a fixed-rate list of frames, one per `step` seconds (10 ms by default). Each keyframe is held, then linearly interpolated towards the next one over its last `transition` seconds (30 ms by default), which is what produces the transitions between phonemes.
+
+## Usage
+```language=Pharo
+(PAMFrameSchedule text: 'hello world') frames.
+(PAMFrameSchedule tokens: #('h' 'e' 'l')) totalDuration.
+```
+"
+Class {
+	#name : 'PAMFrameSchedule',
+	#superclass : 'Object',
+	#instVars : [
+		'keyframes',
+		'step',
+		'transition'
+	],
+	#category : 'PAM-Core-Formant',
+	#package : 'PAM-Core',
+	#tag : 'Formant'
+}
+
+{ #category : 'instance creation' }
+PAMFrameSchedule class >> ipaTokensFor: aString [
+
+	self prepareReciter.
+	^ Reciter textToIPAPhonemes: aString
+]
+
+{ #category : 'instance creation' }
+PAMFrameSchedule class >> keyframes: aCollection [
+
+	^ self new setKeyframes: aCollection
+]
+
+{ #category : 'instance creation' }
+PAMFrameSchedule class >> prepareReciter [
+	"The Reciter tables are lazily built. Make sure they exist before using it."
+
+	(AlphabetUtility classPool at: #RulesDictionaryByLetter) ifNil: [ AlphabetUtility initializeDictionary ].
+	(PunctuationUtility classPool at: #RulesDictionaryByLetter) ifNil: [ PunctuationUtility initializeDictionary ].
+	(PhonemeToIPAConvertor classPool at: #IPAConversionDictionary) ifNil: [ PhonemeToIPAConvertor initializeDictionary ]
+]
+
+{ #category : 'instance creation' }
+PAMFrameSchedule class >> text: aString [
+
+	^ self tokens: (self ipaTokensFor: aString)
+]
+
+{ #category : 'instance creation' }
+PAMFrameSchedule class >> tokens: ipaTokens [
+	"ipaTokens: a collection of IPA strings as answered by Reciter textToIPAPhonemes:"
+
+	^ self keyframes: (ipaTokens gather: [ :each | (PAMPhonemeTable default at: each) frames ])
+]
+
+{ #category : 'scheduling' }
+PAMFrameSchedule >> frames [
+	"One frame per step. Each keyframe is held, then blended towards the next in its last transition seconds."
+
+	| result |
+	result := OrderedCollection new.
+	keyframes withIndexDo: [ :key :i | result addAll: (self framesFor: key next: (keyframes at: i + 1 ifAbsent: [ nil ])) ].
+	^ result asArray
+]
+
+{ #category : 'scheduling' }
+PAMFrameSchedule >> framesFor: aKeyframe next: nextKeyframe [
+
+	| count tail |
+	count := (aKeyframe duration / step) rounded max: 1.
+	tail := nextKeyframe isNil
+		        ifTrue: [ 0 ]
+		        ifFalse: [ ((transition / step) rounded max: 1) min: count // 2 ].
+	^ (1 to: count) collect: [ :j |
+			  | k |
+			  k := j - (count - tail).
+			  k > 0
+				  ifTrue: [ (aKeyframe blendTo: nextKeyframe at: k / (tail + 1)) withDuration: step ]
+				  ifFalse: [ aKeyframe withDuration: step ] ]
+]
+
+{ #category : 'accessing' }
+PAMFrameSchedule >> keyframes [
+
+	^ keyframes
+]
+
+{ #category : 'initialization' }
+PAMFrameSchedule >> setKeyframes: aCollection [
+
+	keyframes := aCollection.
+	step := 0.01.
+	transition := 0.03
+]
+
+{ #category : 'accessing' }
+PAMFrameSchedule >> step [
+
+	^ step
+]
+
+{ #category : 'accessing' }
+PAMFrameSchedule >> step: seconds [
+
+	step := seconds
+]
+
+{ #category : 'scheduling' }
+PAMFrameSchedule >> totalDuration [
+
+	^ self frames size * step
+]
+
+{ #category : 'accessing' }
+PAMFrameSchedule >> transition [
+
+	^ transition
+]
+
+{ #category : 'accessing' }
+PAMFrameSchedule >> transition: seconds [
+
+	transition := seconds
+]
