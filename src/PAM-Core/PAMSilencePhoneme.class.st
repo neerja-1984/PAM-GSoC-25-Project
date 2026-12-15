@@ -27,3 +27,9 @@ PAMSilencePhoneme >> bodyFrames [
 
 	^ { (PAMFrame silenceFor: duration) }
 ]
+
+{ #category : 'testing' }
+PAMSilencePhoneme >> isConsonantal [
+
+	^ false
+]

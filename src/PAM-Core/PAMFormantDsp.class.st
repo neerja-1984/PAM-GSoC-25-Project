@@ -9,6 +9,8 @@ Playback runs in a forked process so the image stays responsive. Frames are pace
 PAMFormantDsp new sayText: 'hello world'.
 (PAMFormantDsp new pitch: 220) sayText: 'hello world'.
 ```
+
+Each frame sets `Pitch` to the speaker pitch times the frame's `pitchRatio` (declination, accent and final fall come from the decorator).
 "
 Class {
 	#name : 'PAMFormantDsp',
@@ -79,14 +81,15 @@ PAMFormantDsp >> pitch: hertz [
 
 { #category : 'execution' }
 PAMFormantDsp >> play: frames on: current every: stepSeconds [
-	"current is the DSP this playback owns; stop quietly as soon as it is no longer the live one."
+	"current is the DSP this playback owns; stop quietly as soon as it is no longer the live one. Each frame also sets the pitch (base pitch x the frame's contour ratio)."
 
-	| startMs stepMs |
+	| startMs stepMs basePitch |
 	startMs := Time millisecondClockValue.
 	stepMs := stepSeconds * 1000.
+	basePitch := pitch.
 	frames doWithIndex: [ :frame :i |
 			current == dsp ifFalse: [ ^ self ].
-			frame applyTo: current.
+			frame applyTo: current pitch: basePitch.
 			(Delay forMilliseconds: (startMs + (i * stepMs) - Time millisecondClockValue max: 0)) wait ].
 	current == dsp ifFalse: [ ^ self ].
 	current setValue: 0 parameter: 'Amp'.

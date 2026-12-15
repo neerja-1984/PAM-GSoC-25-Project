@@ -1,6 +1,8 @@
 "
 ## Overview
-`PAMFrameSchedule` turns phoneme keyframes (`PAMFrame`) into a fixed-rate list of frames, one per `step` seconds (10 ms by default). Each keyframe is held, then linearly interpolated towards the next one over its last `transition` seconds (30 ms by default), which is what produces the transitions between phonemes.
+`PAMFrameSchedule` turns phoneme keyframes (`PAMFrame`) into a fixed-rate list of frames, one per `step` seconds (10 ms by default). Each keyframe is held, then linearly interpolated towards the next one over its last `transition` seconds (30 ms by default), which is what produces the transitions between phonemes. Keyframes of exactly one step (the locus glides and aspiration frames) are passed through untouched.
+
+`tokens:` and `PAMProsodyDecorator>>scheduleForText:` build the keyframes with the neighbouring phonemes as context; only the decorator also applies stress, duration rules and the pitch contour.
 
 ## Usage
 ```language=Pharo
@@ -51,9 +53,15 @@ PAMFrameSchedule class >> text: aString [
 
 { #category : 'instance creation' }
 PAMFrameSchedule class >> tokens: ipaTokens [
-	"ipaTokens: a collection of IPA strings as answered by Reciter textToIPAPhonemes:"
+	"ipaTokens: a collection of IPA strings as answered by Reciter textToIPAPhonemes:. Neutral stress, but the neighbours still shape the transitions."
 
-	^ self keyframes: (ipaTokens gather: [ :each | (PAMPhonemeTable default at: each) frames ])
+	| contexts |
+	contexts := PAMPhonemeContext sequenceFor: (ipaTokens collect: [ :each |
+				             {
+					             each.
+					             PAMPhonemeContext neutralStress } ]).
+	^ self keyframes:
+		  ((1 to: ipaTokens size) gather: [ :i | (PAMPhonemeTable default at: (ipaTokens at: i)) framesIn: (contexts at: i) ])
 ]
 
 { #category : 'scheduling' }

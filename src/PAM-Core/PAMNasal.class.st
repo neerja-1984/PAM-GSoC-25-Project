@@ -9,3 +9,9 @@ Class {
 	#package : 'PAM-Core',
 	#tag : 'Formant'
 }
+
+{ #category : 'testing' }
+PAMNasal >> vowelLengtheningFactor [
+
+	^ 0.85
+]

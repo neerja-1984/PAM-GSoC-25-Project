@@ -30,8 +30,21 @@ PAMFormantDspBuilderTest >> testSourceDeclaresEveryParameter [
 ]
 
 { #category : 'tests' }
-PAMFormantDspBuilderTest >> testSourceHasThreeFormantResonatorsAndOneFricationFilter [
-	"three formant resonators on the voice path, one wide band-pass for frication noise"
+PAMFormantDspBuilderTest >> testSourceHasAFiveFormantCascadeAndOneFricationFilter [
+	"F1-F3 follow the parameters, F4 and F5 are fixed; frication noise has its own band-pass"
 
-	self assert: ('resonbp' asRegex matchesIn: PAMFormantDspBuilder new faustSource) size equals: 4
+	| source |
+	source := PAMFormantDspBuilder new faustSource.
+	#( 'res(f1' 'res(f2' 'res(f3' 'res(3300' 'res(3750' ) do: [ :each |
+		self assert: (source includesSubstring: each) description: each ].
+	self assert: ('resonbp' asRegex matchesIn: source) size equals: 1
+]
+
+{ #category : 'tests' }
+PAMFormantDspBuilderTest >> testSourceUsesAGlottalPulseNotASawtooth [
+
+	| source |
+	source := PAMFormantDspBuilder new faustSource.
+	self assert: (source includesSubstring: 'pulse').
+	self deny: (source includesSubstring: 'sawtooth')
 ]

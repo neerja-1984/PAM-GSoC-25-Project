@@ -1,8 +1,16 @@
 "
 ## Overview
-`PAMFormantDspBuilder` is the *Builder* of the formant DSP graph. It writes the Faust program: a voiced sawtooth buzz plus noise, three parallel band-pass resonators (F1, F2, F3), an amplitude, smoothing on every parameter and a stereo output. `build` compiles it with `DSP create:`.
+`PAMFormantDspBuilder` is the *Builder* of the formant DSP graph. It writes the Faust program, a Klatt-style cascade synthesizer:
 
-Parameters (all set through `setValue:parameter:`): `Pitch` `Voiced` `NoiseAmt` `Amp` `F1` `F2` `F3`.
+- **glottal source**: a Rosenberg pulse (open phase 42%, closing 12% of the period), differentiated to include lip radiation, with 0.6% jitter. Not a sawtooth.
+- **aspiration**: noise added *before* the cascade (parameter `Aspiration`), so the formants shape it
+- **cascade**: F1, F2, F3 (parameters) then fixed F4 = 3300 and F5 = 3750 Hz, as low-pass resonators with fixed bandwidths (80, 110, 170, 250, 300 Hz)
+- **frication**: noise through a band-pass at F2 in parallel (`NoiseAmt`): fricatives and bursts
+- level compensation by F1, amplitude, a `tanh` soft limiter, parameter smoothing, stereo output
+
+Parameters (all set through `setValue:parameter:`): `Pitch` `Voiced` `NoiseAmt` `Aspiration` `Amp` `F1` `F2` `F3`.
+
+The output gain was calibrated by simulating the source and cascade numerically (vowel RMS about 0.2 before the limiter), not by ear.
 
 ## Usage
 ```language=Pharo
@@ -31,6 +39,12 @@ PAMFormantDspBuilder >> build [
 
 { #category : 'building' }
 PAMFormantDspBuilder >> faustSource [
+	"Klatt-style cascade formant synthesizer:
+	- glottal source: Rosenberg pulse, differentiated (lip radiation), with slight jitter
+	- aspiration noise is added before the cascade, so the formants shape it
+	- F1-F3 follow the parameters, F4 and F5 are fixed (Klatt 1980); bandwidths are fixed
+	- frication noise runs in parallel through a band-pass at F2 (fricatives, bursts)
+	Output level calibrated by simulation (vowel RMS ~0.2); a soft limiter guards the peaks."
 
 	^ 'import("stdfaust.lib");
 smPitch(x) = x : si.smooth(ba.tau2pole(0.02));
@@ -39,23 +53,28 @@ smFast(x) = x : si.smooth(ba.tau2pole(0.004));
 pitch = hslider("Pitch", 120, 40, 600, 0.01) : smPitch;
 voiced = hslider("Voiced", 1, 0, 1, 0.001) : smFast;
 noiseAmt = hslider("NoiseAmt", 0, 0, 1, 0.001) : smFast;
+aspAmt = hslider("Aspiration", 0, 0, 1, 0.001) : smFast;
 amp = hslider("Amp", 0, 0, 1, 0.001) : smFast;
 f1 = hslider("F1", 500, 100, 9000, 0.1) : smForm;
 f2 = hslider("F2", 1500, 100, 9000, 0.1) : smForm;
 f3 = hslider("F3", 2500, 100, 9000, 0.1) : smForm;
-q1 = max(1, f1 / 300);
-q2 = max(1, f2 / 500);
-q3 = max(1, f3 / 700);
-buzz = os.sawtooth(pitch) * voiced * 0.5;
-aspiration = no.noise * noiseAmt * 0.35;
-shaped = (buzz + aspiration) <: (fi.resonbp(f1, q1, 1), fi.resonbp(f2, q2, 0.8), fi.resonbp(f3, q3, 0.6)) :> _;
-voice = shaped + (buzz * 0.3 : fi.highpass(1, 1500));
-frication = no.noise * noiseAmt * 0.6 : fi.resonbp(f2, 1.1, 1) : fi.highpass(1, 300);
-process = (voice + frication) * amp * 0.7 <: _, _;'
+f0 = pitch * (1 + 0.006 * no.lfnoise(9));
+phase = os.lf_sawpos(f0);
+openQ = 0.42;
+closeQ = 0.12;
+pulse(p) = ba.if(p < openQ, 0.5 * (1 - cos(ma.PI * p / openQ)), ba.if(p < openQ + closeQ, cos(0.5 * ma.PI * (p - openQ) / closeQ), 0));
+diff(x) = x - x@1;
+glottal = diff(pulse(phase)) * (closeQ * ma.SR / pitch) * (2 / ma.PI);
+res(f, bw) = fi.resonlp(f, max(0.7, f / bw), 1);
+cascade = res(f1, 80) : res(f2, 110) : res(f3, 170) : res(3300, 250) : res(3750, 300);
+excitation = glottal * voiced + no.noise * aspAmt * 0.5 + no.noise * voiced * 0.01;
+voice = excitation : cascade : *(0.3 * sqrt(500 / max(200, f1)));
+frication = no.noise * noiseAmt * 1.5 : fi.resonbp(f2, 1.1, 1) : fi.highpass(1, 300);
+process = (voice + frication) * amp : ma.tanh <: _, _;'
 ]
 
 { #category : 'building' }
 PAMFormantDspBuilder >> parameterNames [
 
-	^ #( 'Pitch' 'Voiced' 'NoiseAmt' 'Amp' 'F1' 'F2' 'F3' )
+	^ #( 'Pitch' 'Voiced' 'NoiseAmt' 'Aspiration' 'Amp' 'F1' 'F2' 'F3' )
 ]

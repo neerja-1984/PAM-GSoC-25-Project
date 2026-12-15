@@ -10,6 +10,20 @@ Class {
 }
 
 { #category : 'tests' }
+PAMFrameTest >> testApplyToPitchScalesTheBasePitchByTheRatio [
+
+	| recorder frame |
+	recorder := OrderedCollection new.
+	frame := (PAMFrame silenceFor: 0.1) withPitchRatio: 0.8.
+	frame
+		applyTo: (PAMRecordingDsp new
+				 log: recorder;
+				 yourself)
+		pitch: 100.
+	self assert: recorder last equals: 80 -> 'Pitch'
+]
+
+{ #category : 'tests' }
 PAMFrameTest >> testApplyToSetsAllParameters [
 
 	| frame recorder |
@@ -32,7 +46,21 @@ PAMFrameTest >> testApplyToSetsAllParameters [
 			(3 -> 'F3').
 			(0.4 -> 'Amp').
 			(0.5 -> 'Voiced').
-			(0.25 -> 'NoiseAmt') }
+			(0.25 -> 'NoiseAmt').
+			(0 -> 'Aspiration') }
+]
+
+{ #category : 'tests' }
+PAMFrameTest >> testAspirationAndPitchRatioDefaultAndBlend [
+
+	| a b mid |
+	a := PAMFrame silenceFor: 0.1.
+	self assert: a aspiration equals: 0.
+	self assert: a pitchRatio equals: 1.
+	b := (a withAspiration: 1) withPitchRatio: 0.5.
+	mid := a blendTo: b at: 0.5.
+	self assert: mid aspiration closeTo: 0.5.
+	self assert: mid pitchRatio closeTo: 0.75
 ]
 
 { #category : 'tests' }
@@ -62,6 +90,15 @@ PAMFrameTest >> testBlendKeepsReceiverDuration [
 	self assert: mid target f1 equals: 50.
 	self assert: mid voiced equals: 1 / 2.
 	self assert: mid noise closeTo: 0.2
+]
+
+{ #category : 'tests' }
+PAMFrameTest >> testCopiesKeepAspirationAndPitchRatio [
+
+	| frame |
+	frame := ((PAMFrame silenceFor: 0.1) withAspiration: 0.7) withPitchRatio: 0.9.
+	self assert: (frame withDuration: 0.2) aspiration equals: 0.7.
+	self assert: (frame withAmpFactor: 2) pitchRatio equals: 0.9
 ]
 
 { #category : 'tests' }

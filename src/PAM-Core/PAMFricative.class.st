@@ -23,3 +23,11 @@ PAMFricative >> bodyFrames [
 		  (self steadyFrame withDuration: steady).
 		  ((self steadyFrame withDuration: decay) withAmpFactor: 0.35) }
 ]
+
+{ #category : 'testing' }
+PAMFricative >> vowelLengtheningFactor [
+
+	^ voiced = 0
+		  ifTrue: [ 1 ]
+		  ifFalse: [ 1.2 ]
+]

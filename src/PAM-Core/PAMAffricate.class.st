@@ -10,6 +10,13 @@ Class {
 	#tag : 'Formant'
 }
 
+{ #category : 'frames' }
+PAMAffricate >> aspirationFramesIn: aContext [
+	"An affricate releases into frication, not aspiration."
+
+	^ #(  )
+]
+
 { #category : 'as yet unclassified' }
 PAMAffricate >> releaseFrames [
 	"The release of an affricate is a fricative, with a gentle decay."

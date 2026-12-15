@@ -5,6 +5,8 @@
 Class {
 	#name : 'PAMDiphthong',
 	#superclass : 'PAMPhoneme',
+	#traits : 'TPAMVocalic',
+	#classTraits : 'TPAMVocalic classTrait',
 	#instVars : [
 		'endTarget'
 	],
@@ -39,4 +41,16 @@ PAMDiphthong >> endTarget [
 PAMDiphthong >> endTarget: aTarget [
 
 	endTarget := aTarget
+]
+
+{ #category : 'testing' }
+PAMDiphthong >> isSyllabic [
+
+	^ true
+]
+
+{ #category : 'testing' }
+PAMDiphthong >> trailTarget [
+
+	^ endTarget
 ]

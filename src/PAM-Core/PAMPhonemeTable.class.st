@@ -151,7 +151,8 @@ PAMPhonemeTable >> loadEnglish [
 		loadFricatives;
 		loadStops;
 		loadAffricates;
-		loadSpecials
+		loadSpecials;
+		loadLoci
 ]
 
 { #category : 'loading' }
@@ -213,6 +214,22 @@ PAMPhonemeTable >> loadGlides [
 		glide: 'r' formants: #( 310 1060 1380 ) duration: 0.08;
 		glide: 'w' formants: #( 300 700 2200 ) duration: 0.07;
 		glide: 'j' formants: #( 270 2290 3010 ) duration: 0.06
+]
+
+{ #category : 'loading' }
+PAMPhonemeTable >> loadLoci [
+	"Place of articulation per consonant (Flyweight: one PAMLocus per place, shared). F2/F3 are the formant frequencies the glides start from / head to; the velar locus depends on the vowel."
+
+	| labial alveolar postalveolar velar |
+	labial := PAMLocus f2: 800 f3: 2100 transition: 0.04.
+	alveolar := PAMLocus f2: 1700 f3: 2600 transition: 0.04.
+	postalveolar := PAMLocus f2: 1900 f3: 2500 transition: 0.04.
+	velar := PAMVelarLocus transition: 0.05.
+	{
+		(labial -> #( 'p' 'b' 'm' 'f' 'v' )).
+		(alveolar -> #( 't' 'd' 'n' 's' 'z' 'θ' 'ð' )).
+		(postalveolar -> #( 'ʃ' 'ʒ' )).
+		(velar -> #( 'k' 'g' 'ŋ' )) } do: [ :place | place value do: [ :ipa | (phonemes at: ipa) locus: place key ] ]
 ]
 
 { #category : 'loading' }

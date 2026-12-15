@@ -5,6 +5,8 @@
 Class {
 	#name : 'PAMGlide',
 	#superclass : 'PAMPhoneme',
+	#traits : 'TPAMVocalic',
+	#classTraits : 'TPAMVocalic classTrait',
 	#category : 'PAM-Core-Formant',
 	#package : 'PAM-Core',
 	#tag : 'Formant'
