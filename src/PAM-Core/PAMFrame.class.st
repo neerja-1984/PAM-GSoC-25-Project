@@ -64,11 +64,20 @@ PAMFrame >> applyTo: aDsp [
 
 { #category : 'blending' }
 PAMFrame >> blendTo: another at: t [
-	"Linear interpolation of target, voiced and noise; the duration is the receiver's."
+	"Linear interpolation of target, voiced and noise; the duration is the receiver's. Noisy frames do not glide: sliding formants under hiss sound like a filter sweep, so the formants jump to (or stay at) the noisy frame's own values while amplitude, voicing and noise still fade smoothly."
 
+	| blended noisyTarget |
+	blended := target blendTo: another target at: t.
+	noisyTarget := self isNoisy
+		               ifTrue: [ target ]
+		               ifFalse: [
+				               another isNoisy
+					               ifTrue: [ another target ]
+					               ifFalse: [ nil ] ].
+	noisyTarget ifNotNil: [ blended := noisyTarget withAmp: blended amp ].
 	^ self class
 		  duration: duration
-		  target: (target blendTo: another target at: t)
+		  target: blended
 		  voiced: voiced + (another voiced - voiced * t)
 		  noise: noise + (another noise - noise * t)
 ]
@@ -83,6 +92,13 @@ PAMFrame >> duration [
 PAMFrame >> hash [
 
 	^ duration hash bitXor: (target hash bitXor: (voiced hash bitXor: noise hash))
+]
+
+{ #category : 'blending' }
+PAMFrame >> isNoisy [
+	"Frication or a burst: noise dominates the frame."
+
+	^ noise >= 0.5
 ]
 
 { #category : 'accessing' }

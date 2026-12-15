@@ -56,12 +56,41 @@ PAMFrameTest >> testBlendKeepsReceiverDuration [
 				      f3: 100
 				      amp: 1)
 		     voiced: 1
-		     noise: 1.
+		     noise: 0.4.
 	mid := a blendTo: b at: 1 / 2.
 	self assert: mid duration equals: 0.1.
 	self assert: mid target f1 equals: 50.
 	self assert: mid voiced equals: 1 / 2.
-	self assert: mid noise equals: 1 / 2
+	self assert: mid noise closeTo: 0.2
+]
+
+{ #category : 'tests' }
+PAMFrameTest >> testNoisyFramesDoNotGlideFormants [
+
+	| vowel hiss entering leaving |
+	vowel := PAMFrame
+		         duration: 0.1
+		         target: (PAMFormantTarget
+				          f1: 500
+				          f2: 1500
+				          f3: 2500
+				          amp: 0.6)
+		         voiced: 1
+		         noise: 0.
+	hiss := PAMFrame
+		        duration: 0.1
+		        target: (PAMFormantTarget
+				         f1: 4500
+				         f2: 5500
+				         f3: 7000
+				         amp: 0.5)
+		        voiced: 0
+		        noise: 0.8.
+	entering := vowel blendTo: hiss at: 1 / 4.
+	self assert: entering target f2 equals: 5500.
+	self assert: entering target amp closeTo: 0.575.
+	leaving := hiss blendTo: vowel at: 3 / 4.
+	self assert: leaving target f2 equals: 5500
 ]
 
 { #category : 'tests' }

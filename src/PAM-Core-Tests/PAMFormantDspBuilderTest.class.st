@@ -30,7 +30,8 @@ PAMFormantDspBuilderTest >> testSourceDeclaresEveryParameter [
 ]
 
 { #category : 'tests' }
-PAMFormantDspBuilderTest >> testSourceHasThreeResonators [
+PAMFormantDspBuilderTest >> testSourceHasThreeFormantResonatorsAndOneFricationFilter [
+	"three formant resonators on the voice path, one wide band-pass for frication noise"
 
-	self assert: ('resonbp' asRegex matchesIn: PAMFormantDspBuilder new faustSource) size equals: 3
+	self assert: ('resonbp' asRegex matchesIn: PAMFormantDspBuilder new faustSource) size equals: 4
 ]

@@ -33,19 +33,25 @@ PAMFormantDspBuilder >> build [
 PAMFormantDspBuilder >> faustSource [
 
 	^ 'import("stdfaust.lib");
-smSlow(x) = x : si.smooth(ba.tau2pole(0.02));
+smPitch(x) = x : si.smooth(ba.tau2pole(0.02));
+smForm(x) = x : si.smooth(ba.tau2pole(0.012));
 smFast(x) = x : si.smooth(ba.tau2pole(0.004));
-pitch = hslider("Pitch", 120, 40, 600, 0.01) : smSlow;
+pitch = hslider("Pitch", 120, 40, 600, 0.01) : smPitch;
 voiced = hslider("Voiced", 1, 0, 1, 0.001) : smFast;
 noiseAmt = hslider("NoiseAmt", 0, 0, 1, 0.001) : smFast;
 amp = hslider("Amp", 0, 0, 1, 0.001) : smFast;
-f1 = hslider("F1", 500, 100, 9000, 0.1) : smSlow;
-f2 = hslider("F2", 1500, 100, 9000, 0.1) : smSlow;
-f3 = hslider("F3", 2500, 100, 9000, 0.1) : smSlow;
+f1 = hslider("F1", 500, 100, 9000, 0.1) : smForm;
+f2 = hslider("F2", 1500, 100, 9000, 0.1) : smForm;
+f3 = hslider("F3", 2500, 100, 9000, 0.1) : smForm;
+q1 = max(1, f1 / 300);
+q2 = max(1, f2 / 500);
+q3 = max(1, f3 / 700);
 buzz = os.sawtooth(pitch) * voiced * 0.5;
-hiss = no.noise * noiseAmt * 1.5;
-formants = (buzz + hiss) <: (fi.resonbp(f1, 6, 1), fi.resonbp(f2, 8, 0.7), fi.resonbp(f3, 10, 0.5)) :> _;
-process = formants * amp * 0.8 <: _, _;'
+aspiration = no.noise * noiseAmt * 0.35;
+shaped = (buzz + aspiration) <: (fi.resonbp(f1, q1, 1), fi.resonbp(f2, q2, 0.8), fi.resonbp(f3, q3, 0.6)) :> _;
+voice = shaped + (buzz * 0.3 : fi.highpass(1, 1500));
+frication = no.noise * noiseAmt * 0.6 : fi.resonbp(f2, 1.1, 1) : fi.highpass(1, 300);
+process = (voice + frication) * amp * 0.7 <: _, _;'
 ]
 
 { #category : 'building' }
