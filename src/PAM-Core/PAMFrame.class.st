@@ -60,11 +60,12 @@ PAMFrame >> = other [
 
 { #category : 'applying' }
 PAMFrame >> applyTo: aDsp [
-	"Command: write this frame into a formant DSP (see PAMFormantDsp). The pitch is not touched, see applyTo:pitch:."
+	"Command: write this frame into a formant DSP (see PAMFormantDsp). The pitch is not touched, see applyTo:pitch:. The frication filter has its own frequency, written only while there is hiss, so it never sweeps between a vowel's F2 and the hiss band."
 
 	aDsp setValue: target f1 parameter: 'F1'.
 	aDsp setValue: target f2 parameter: 'F2'.
 	aDsp setValue: target f3 parameter: 'F3'.
+	noise > 0.05 ifTrue: [ aDsp setValue: target f2 parameter: 'FricF' ].
 	aDsp setValue: target amp parameter: 'Amp'.
 	aDsp setValue: voiced parameter: 'Voiced'.
 	aDsp setValue: noise parameter: 'NoiseAmt'.

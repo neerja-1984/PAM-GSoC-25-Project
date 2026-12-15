@@ -9,6 +9,25 @@ Class {
 	#tag : 'Formant'
 }
 
+{ #category : 'as yet unclassified' }
+PAMFrameTest >> testApplyToLeavesTheHissFilterAloneWithoutNoise [
+
+	| recorder |
+	recorder := OrderedCollection new.
+	(PAMFrame
+		 duration: 0.1
+		 target: (PAMFormantTarget
+				  f1: 1
+				  f2: 2
+				  f3: 3
+				  amp: 0.4)
+		 voiced: 1
+		 noise: 0) applyTo: (PAMRecordingDsp new
+			 log: recorder;
+			 yourself).
+	self deny: (recorder anySatisfy: [ :each | each value = 'FricF' ])
+]
+
 { #category : 'tests' }
 PAMFrameTest >> testApplyToPitchScalesTheBasePitchByTheRatio [
 
@@ -40,10 +59,12 @@ PAMFrameTest >> testApplyToSetsAllParameters [
 	frame applyTo: (PAMRecordingDsp new
 			 log: recorder;
 			 yourself).
+	"the hiss filter frequency is written because the frame has noise"
 	self assert: recorder asArray equals: {
 			(1 -> 'F1').
 			(2 -> 'F2').
 			(3 -> 'F3').
+			(2 -> 'FricF').
 			(0.4 -> 'Amp').
 			(0.5 -> 'Voiced').
 			(0.25 -> 'NoiseAmt').

@@ -58,6 +58,7 @@ amp = hslider("Amp", 0, 0, 1, 0.001) : smFast;
 f1 = hslider("F1", 500, 100, 9000, 0.1) : smForm;
 f2 = hslider("F2", 1500, 100, 9000, 0.1) : smForm;
 f3 = hslider("F3", 2500, 100, 9000, 0.1) : smForm;
+fricF = hslider("FricF", 5500, 800, 9000, 1) : smFast;
 f0 = pitch * (1 + 0.006 * no.lfnoise(9));
 phase = os.lf_sawpos(f0);
 openQ = 0.42;
@@ -69,12 +70,16 @@ res(f, bw) = fi.resonlp(f, min(6, max(0.7, f / bw)), 1);
 cascade = res(f1, 80) : res(f2, 110) : res(f3, 170) : res(3300, 250) : res(3750, 300);
 excitation = glottal * voiced + no.noise * aspAmt * 0.5 + no.noise * voiced * 0.01;
 voice = excitation : cascade : *(0.35 * sqrt(500 / max(200, f1)) * min(1, 1000 / f1));
-frication = no.noise * noiseAmt * 1.5 : fi.resonbp(f2, 1.1, 1) : fi.highpass(1, 300);
-process = (voice + frication) * amp : ma.tanh <: _, _;'
+fricHP = min(8000, max(1200, fricF * 0.7));
+fricLP = min(11000, max(3000, fricF * 1.8));
+pulseMod = 1 - (voiced * 0.6 * (0.5 + 0.5 * cos(2 * ma.PI * phase)));
+frication = no.noise * noiseAmt * 2.2 : fi.highpass(4, fricHP) : fi.lowpass(2, fricLP) : *(pulseMod);
+voiceBar = glottal * voiced * noiseAmt : fi.lowpass(2, 700) : *(0.5);
+process = (voice + frication + voiceBar) * amp : ma.tanh <: _, _;'
 ]
 
 { #category : 'building' }
 PAMFormantDspBuilder >> parameterNames [
 
-	^ #( 'Pitch' 'Voiced' 'NoiseAmt' 'Aspiration' 'Amp' 'F1' 'F2' 'F3' )
+	^ #( 'Pitch' 'Voiced' 'NoiseAmt' 'Aspiration' 'Amp' 'F1' 'F2' 'F3' 'FricF' )
 ]

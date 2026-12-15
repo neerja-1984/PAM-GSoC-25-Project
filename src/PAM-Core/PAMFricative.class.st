@@ -12,16 +12,16 @@ Class {
 
 { #category : 'as yet unclassified' }
 PAMFricative >> bodyFrames [
-	"Attack, steady hiss, decay: no hard edges on the noise (tames 's')."
+	"Short attack and decay, steady hiss in between: SAM's sibilants are near rectangular bursts."
 
 	| attack decay steady |
-	attack := duration * 0.2.
-	decay := duration * 0.3.
+	attack := duration * 0.12.
+	decay := duration * 0.15.
 	steady := duration - attack - decay.
 	^ {
-		  ((self steadyFrame withDuration: attack) withAmpFactor: 0.4).
+		  ((self steadyFrame withDuration: attack) withAmpFactor: 0.7).
 		  (self steadyFrame withDuration: steady).
-		  ((self steadyFrame withDuration: decay) withAmpFactor: 0.35) }
+		  ((self steadyFrame withDuration: decay) withAmpFactor: 0.6) }
 ]
 
 { #category : 'testing' }

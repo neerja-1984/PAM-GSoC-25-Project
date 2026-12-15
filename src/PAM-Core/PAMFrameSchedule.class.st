@@ -27,7 +27,7 @@ Class {
 PAMFrameSchedule class >> ipaTokensFor: aString [
 
 	self prepareReciter.
-	^ Reciter textToIPAPhonemes: aString
+	^ PAMLexicon default ipaTokensFor: aString
 ]
 
 { #category : 'instance creation' }

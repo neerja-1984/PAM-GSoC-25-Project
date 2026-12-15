@@ -281,7 +281,7 @@ PAMPhonemeTable >> loadVowels [
 		vowel: 'ɔ_colon' formants: #( 500 700 2400 ) duration: 0.16;
 		vowel: 'ʊ' formants: #( 440 1020 2240 ) duration: 0.09;
 		vowel: 'u_colon' formants: #( 300 870 2240 ) duration: 0.16;
-		vowel: 'ʌ' formants: #( 640 1190 2390 ) duration: 0.10;
+		vowel: 'ʌ' formants: #( 690 1290 2450 ) duration: 0.10;
 		vowel: 'ɜ_colon' formants: #( 490 1350 1690 ) duration: 0.16;
 		vowel: 'ə' formants: #( 500 1500 2500 ) duration: 0.07
 ]
