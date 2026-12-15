@@ -23,6 +23,18 @@ Class {
 	#tag : 'Formant'
 }
 
+{ #category : 'presets' }
+PAMFormantDsp class >> adultPitch [
+
+	^ 120
+]
+
+{ #category : 'presets' }
+PAMFormantDsp class >> childPitch [
+
+	^ 250
+]
+
 { #category : 'execution' }
 PAMFormantDsp >> cleanUp [
 
@@ -84,15 +96,30 @@ PAMFormantDsp >> play: frames on: current every: stepSeconds [
 ]
 
 { #category : 'execution' }
-PAMFormantDsp >> sayText: aString [
-	"Speak aString with the formant voice. Answers at once; playback is forked."
+PAMFormantDsp >> playSchedule: schedule label: aString [
 
-	| schedule playing |
+	| playing |
 	self cleanUp.
-	schedule := PAMFrameSchedule text: aString.
 	playing := PAMFormantDspBuilder new build.
 	dsp := playing.
 	playing setValue: pitch parameter: 'Pitch'.
 	PAMDspUtility log: '--------------- Formant playback for "' , aString , '" -----------------'.
 	process := [ self play: schedule frames on: playing every: schedule step ] fork
+]
+
+{ #category : 'execution' }
+PAMFormantDsp >> sayText: aString [
+	"Speak aString with the formant voice. Answers at once; playback is forked."
+
+	self sayText: aString asChild: false
+]
+
+{ #category : 'execution' }
+PAMFormantDsp >> sayText: aString asChild: isChild [
+	"As sayText:, with the stress prosody of the Reciter and the adult or child pitch."
+
+	self pitch: (isChild
+			 ifTrue: [ self class childPitch ]
+			 ifFalse: [ self class adultPitch ]).
+	self playSchedule: (PAMProsodyDecorator new scheduleForText: aString) label: aString
 ]
